@@ -1,0 +1,10 @@
+# Grafana kennt Prometheus von Anfang an als Datenquelle.
+# Im Compose-Netz heisst der Server "prometheus" (Dienstname), nicht localhost.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true

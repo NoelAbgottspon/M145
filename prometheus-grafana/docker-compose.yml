@@ -1,0 +1,34 @@
+# M145 – Basisinstallation Prometheus & Grafana auf der Monitor-VM
+# Start:  docker compose up -d
+# Prüfen: docker compose ps
+#   Prometheus: http://<IP-Monitor-VM>:9090
+#   Grafana:    http://<IP-Monitor-VM>:3000  (Benutzer admin)
+
+services:
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    container_name: prometheus
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-daten:/prometheus
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    container_name: grafana
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORT:-admin}
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana-daten:/var/lib/grafana
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus-daten: {}
+  grafana-daten: {}
