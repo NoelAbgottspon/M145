@@ -1,8 +1,8 @@
-Am Ende läuft Docker mit dem Compose-Plugin auf der Monitor-VM, und du kannst `docker compose` ohne `sudo` verwenden. Das ist die Voraussetzung für das vorbereitete Setup .
+Am Ende läuft Docker mit dem Compose-Plugin auf vmls4, und du kannst `docker compose` ohne `sudo` verwenden. Das ist die Voraussetzung für Prometheus und Grafana.
 
 ## Voraussetzungen
 
-- Monitor-VM mit Ubuntu (22.04 / 24.04) oder Debian (12 / 13), 64 Bit
+- vmls4 mit Ubuntu (22.04 / 24.04) oder Debian (12 / 13), 64 Bit
 - Benutzer mit `sudo`-Rechten, Zugang per SSH oder Konsole
 - Internetzugang (Paketquellen von Docker und Docker Hub für die Images)
 
@@ -68,7 +68,7 @@ Am Ende läuft Docker mit dem Compose-Plugin auf der Monitor-VM, und du kannst `
    sudo systemctl enable --now docker containerd
    ```
 
-Danach weiter mit der Anleitung „Basisinstallation Prometheus & Grafana und erster Sensor“.
+Danach weiter mit der Anleitung „Prometheus und Grafana auf vmls4“.
 
 ## Probleme
 
@@ -85,7 +85,7 @@ Danach weiter mit der Anleitung „Basisinstallation Prometheus & Grafana und er
 Zu Hause (Rechner mit Docker, amd64):
 
 ```bash
-cd M145-prometheus-grafana   # aus dem ZIP
+cd Schule/M145
 docker compose pull
 docker save $(docker compose config --images) -o m145-images.tar
 ```

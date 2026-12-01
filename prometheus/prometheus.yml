@@ -10,7 +10,9 @@ scrape_configs:
     static_configs:
       - targets: ["localhost:9090"]
 
-  # Erster Sensor: Linux-Server vmls4 (node_exporter, Port 9100)
+  # vmls4 selbst (node-exporter aus derselben docker-compose.yml)
   - job_name: vmls4
     static_configs:
-      - targets: ["192.168.X.X:9100"]   # ANPASSEN: IP von vmls4
+      - targets: ["host.docker.internal:9100"]
+        labels:
+          instance: vmls4

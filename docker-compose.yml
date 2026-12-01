@@ -1,8 +1,8 @@
-# M145 – Basisinstallation Prometheus & Grafana auf der Monitor-VM
+# M145 – Prometheus & Grafana auf vmls4, erste Daten: vmls4 selbst
 # Start:  docker compose up -d
 # Prüfen: docker compose ps
-#   Prometheus: http://<IP-Monitor-VM>:9090
-#   Grafana:    http://<IP-Monitor-VM>:3000  (Benutzer admin)
+#   Prometheus: http://<IP-vmls4>:9090
+#   Grafana:    http://<IP-vmls4>:3000  (Benutzer admin)
 
 services:
   prometheus:
@@ -11,6 +11,9 @@ services:
     restart: unless-stopped
     ports:
       - "9090:9090"
+    extra_hosts:
+      # node-exporter läuft im Netz des Hosts, Prometheus erreicht ihn über diesen Namen
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-daten:/prometheus
@@ -28,6 +31,19 @@ services:
       - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
     depends_on:
       - prometheus
+
+  # Liefert die Werte von vmls4 (CPU, RAM, Disk, Netz) auf Port 9100.
+  # Host-Netz und Host-PID, damit er die VM sieht und nicht nur den Container.
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    container_name: node-exporter
+    restart: unless-stopped
+    network_mode: host
+    pid: host
+    command:
+      - --path.rootfs=/host
+    volumes:
+      - /:/host:ro,rslave
 
 volumes:
   prometheus-daten: {}
