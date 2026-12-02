@@ -1,10 +1,11 @@
 {
-  "uid": "m145-windows",
-  "title": "Windows – $vm",
-  "description": "vmwp1 und vmwp2 über den windows_exporter (Port 9182). Oben links die VM wählen. Schwellenwerte: Warning ab 80 % (orange), Critical ab 90 % (rot).",
+  "uid": "m145-vmwp1",
+  "title": "vmwp1 – Windows",
+  "description": "vmwp1 über den windows_exporter (Port 9182). Schwellenwerte: Warning ab 80 % (orange), Critical ab 90 % (rot).",
   "tags": [
     "M145",
-    "windows"
+    "windows",
+    "vmwp1"
   ],
   "editable": true,
   "timezone": "browser",
@@ -17,31 +18,7 @@
   },
   "graphTooltip": 1,
   "templating": {
-    "list": [
-      {
-        "name": "vm",
-        "label": "VM",
-        "type": "query",
-        "datasource": {
-          "type": "prometheus",
-          "uid": "prometheus"
-        },
-        "query": {
-          "query": "label_values(windows_cpu_logical_processor, job)",
-          "refId": "vm"
-        },
-        "definition": "label_values(windows_cpu_logical_processor, job)",
-        "refresh": 2,
-        "sort": 1,
-        "includeAll": false,
-        "multi": false,
-        "current": {
-          "text": "vmwp1",
-          "value": "vmwp1"
-        },
-        "options": []
-      }
-    ]
+    "list": []
   },
   "annotations": {
     "list": []
@@ -71,7 +48,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "up{job=\"$vm\"}",
+          "expr": "up{job=\"vmwp1\"}",
           "legendFormat": "",
           "refId": "A"
         }
@@ -148,7 +125,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "time() - windows_system_boot_time_timestamp{job=\"$vm\"}",
+          "expr": "time() - windows_system_boot_time_timestamp{job=\"vmwp1\"}",
           "legendFormat": "",
           "refId": "A"
         }
@@ -208,7 +185,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "windows_cpu_logical_processor{job=\"$vm\"}",
+          "expr": "windows_cpu_logical_processor{job=\"vmwp1\"}",
           "legendFormat": "",
           "refId": "A"
         }
@@ -267,7 +244,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "windows_memory_physical_total_bytes{job=\"$vm\"}",
+          "expr": "windows_memory_physical_total_bytes{job=\"vmwp1\"}",
           "legendFormat": "",
           "refId": "A"
         }
@@ -327,7 +304,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "windows_system_processes{job=\"$vm\"}",
+          "expr": "windows_system_processes{job=\"vmwp1\"}",
           "legendFormat": "",
           "refId": "A"
         }
@@ -386,7 +363,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "windows_system_processor_queue_length{job=\"$vm\"} / windows_cpu_logical_processor{job=\"$vm\"}",
+          "expr": "windows_system_processor_queue_length{job=\"vmwp1\"} / windows_cpu_logical_processor{job=\"vmwp1\"}",
           "legendFormat": "",
           "refId": "A"
         }
@@ -454,7 +431,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - avg(rate(windows_cpu_time_seconds_total{job=\"$vm\", mode=\"idle\"}[$__rate_interval])))",
+          "expr": "100 * (1 - avg(rate(windows_cpu_time_seconds_total{job=\"vmwp1\", mode=\"idle\"}[$__rate_interval])))",
           "legendFormat": "",
           "refId": "A"
         }
@@ -521,7 +498,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - windows_memory_physical_free_bytes{job=\"$vm\"} / windows_memory_physical_total_bytes{job=\"$vm\"})",
+          "expr": "100 * (1 - windows_memory_physical_free_bytes{job=\"vmwp1\"} / windows_memory_physical_total_bytes{job=\"vmwp1\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -588,7 +565,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - windows_logical_disk_free_bytes{job=\"$vm\", volume=\"C:\"} / windows_logical_disk_size_bytes{job=\"$vm\", volume=\"C:\"})",
+          "expr": "100 * (1 - windows_logical_disk_free_bytes{job=\"vmwp1\", volume=\"C:\"} / windows_logical_disk_size_bytes{job=\"vmwp1\", volume=\"C:\"})",
           "legendFormat": "",
           "refId": "A"
         }
@@ -668,7 +645,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - avg(rate(windows_cpu_time_seconds_total{job=\"$vm\", mode=\"idle\"}[$__rate_interval])))",
+          "expr": "100 * (1 - avg(rate(windows_cpu_time_seconds_total{job=\"vmwp1\", mode=\"idle\"}[$__rate_interval])))",
           "legendFormat": "CPU gesamt",
           "refId": "A"
         }
@@ -752,7 +729,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - windows_memory_physical_free_bytes{job=\"$vm\"} / windows_memory_physical_total_bytes{job=\"$vm\"})",
+          "expr": "100 * (1 - windows_memory_physical_free_bytes{job=\"vmwp1\"} / windows_memory_physical_total_bytes{job=\"vmwp1\"})",
           "legendFormat": "RAM belegt",
           "refId": "A"
         }
@@ -836,7 +813,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "100 * (1 - windows_logical_disk_free_bytes{job=\"$vm\", volume!~\"HarddiskVolume.*\"} / windows_logical_disk_size_bytes{job=\"$vm\", volume!~\"HarddiskVolume.*\"})",
+          "expr": "100 * (1 - windows_logical_disk_free_bytes{job=\"vmwp1\", volume!~\"HarddiskVolume.*\"} / windows_logical_disk_size_bytes{job=\"vmwp1\", volume!~\"HarddiskVolume.*\"})",
           "legendFormat": "{{volume}}",
           "refId": "A",
           "instant": true,
@@ -909,7 +886,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(windows_net_bytes_received_total{job=\"$vm\", nic!~\"(?i).*(isatap|loopback|teredo|pseudo).*\"}[$__rate_interval]) * 8",
+          "expr": "rate(windows_net_bytes_received_total{job=\"vmwp1\", nic!~\"(?i).*(isatap|loopback|teredo|pseudo).*\"}[$__rate_interval]) * 8",
           "legendFormat": "{{nic}} empfangen",
           "refId": "A"
         },
@@ -918,7 +895,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "-rate(windows_net_bytes_sent_total{job=\"$vm\", nic!~\"(?i).*(isatap|loopback|teredo|pseudo).*\"}[$__rate_interval]) * 8",
+          "expr": "-rate(windows_net_bytes_sent_total{job=\"vmwp1\", nic!~\"(?i).*(isatap|loopback|teredo|pseudo).*\"}[$__rate_interval]) * 8",
           "legendFormat": "{{nic}} gesendet",
           "refId": "B"
         }
@@ -983,7 +960,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "rate(windows_logical_disk_read_bytes_total{job=\"$vm\", volume!~\"HarddiskVolume.*\"}[$__rate_interval])",
+          "expr": "rate(windows_logical_disk_read_bytes_total{job=\"vmwp1\", volume!~\"HarddiskVolume.*\"}[$__rate_interval])",
           "legendFormat": "{{volume}} lesen",
           "refId": "A"
         },
@@ -992,7 +969,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "-rate(windows_logical_disk_write_bytes_total{job=\"$vm\", volume!~\"HarddiskVolume.*\"}[$__rate_interval])",
+          "expr": "-rate(windows_logical_disk_write_bytes_total{job=\"vmwp1\", volume!~\"HarddiskVolume.*\"}[$__rate_interval])",
           "legendFormat": "{{volume}} schreiben",
           "refId": "B"
         }
@@ -1057,7 +1034,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "windows_service_state{job=\"$vm\", service=~\"(?i)eventlog|winmgmt|dnscache|lanmanserver|lanmanworkstation|w32time|mpssvc|windefend|wuauserv|windows_exporter\", state=\"running\"}",
+          "expr": "windows_service_state{job=\"vmwp1\", service=~\"(?i)eventlog|winmgmt|dnscache|lanmanserver|lanmanworkstation|w32time|mpssvc|windefend|wuauserv|windows_exporter\", state=\"running\"}",
           "legendFormat": "",
           "refId": "A",
           "instant": true,
