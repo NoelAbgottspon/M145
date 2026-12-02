@@ -3,7 +3,7 @@
 # Start:  docker compose up -d
 # Prüfen: docker compose ps   (drei Container "Up")
 #   Prometheus: http://<IP-vmls4>:9090   (Targets)
-#   Grafana:    http://<IP-vmls4>:3000   (Benutzer admin; Alarme unter Alerting)
+#   Grafana:    http://<IP-vmls4>:3000   (Benutzer admin)
 
 services:
   prometheus:
@@ -20,7 +20,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=30d   # Werte 30 Tage behalten
     volumes:
-      - ./prometheus:/etc/prometheus:ro    # prometheus.yml, regeln.yml
+      - ./prometheus:/etc/prometheus:ro    # prometheus.yml
       - prometheus-daten:/prometheus
 
   grafana:
@@ -29,17 +29,11 @@ services:
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORT:-admin}
-      # Mail für Alarme (grafana/alerting/benachrichtigung.yml):
-      # GF_SMTP_ENABLED: "true"
-      # GF_SMTP_HOST: smtp.example.ch:587
-      # GF_SMTP_USER: alarm@m145.ch
-      # GF_SMTP_PASSWORD: ${SMTP_PASSWORT}
-      # GF_SMTP_FROM_ADDRESS: alarm@m145.ch
     ports:
       - "3000:3000"
     volumes:
       - grafana-daten:/var/lib/grafana
-      - ./grafana:/etc/grafana/provisioning:ro   # datasources/, dashboards/, alerting/
+      - ./grafana:/etc/grafana/provisioning:ro   # datasources/, dashboards/
     depends_on:
       - prometheus
 

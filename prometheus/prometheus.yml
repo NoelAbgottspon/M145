@@ -4,12 +4,6 @@
 
 global:
   scrape_interval: 15s
-  evaluation_interval: 15s      # so oft werden die Regeln in regeln.yml berechnet
-
-# Vorberechnete Werte (CPU/RAM/Disk in %). Die Alarme selbst sind in Grafana
-# (grafana/alerting/).
-rule_files:
-  - regeln.yml
 
 scrape_configs:
   # Prometheus selbst
