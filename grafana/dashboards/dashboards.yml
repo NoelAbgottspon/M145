@@ -1,0 +1,12 @@
+# Grafana lädt beim Start jede .json in diesem Ordner als Dashboard (Ordner "M145").
+# Im Browser geänderte Dashboards: als JSON exportieren und hier ersetzen,
+# sonst setzt ein Neustart sie auf den Stand der Datei zurück.
+apiVersion: 1
+
+providers:
+  - name: M145
+    folder: M145
+    type: file
+    allowUiUpdates: true
+    options:
+      path: /etc/grafana/provisioning/dashboards
