@@ -15,7 +15,7 @@ services:
       # node-exporter läuft im Netz des Hosts, Prometheus erreicht ihn über diesen Namen
       - "host.docker.internal:host-gateway"
     volumes:
-      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus:/etc/prometheus:ro
       - prometheus-daten:/prometheus
 
   grafana:
@@ -28,7 +28,7 @@ services:
       - "3000:3000"
     volumes:
       - grafana-daten:/var/lib/grafana
-      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana:/etc/grafana/provisioning:ro   # datasources/, dashboards/
     depends_on:
       - prometheus
 
