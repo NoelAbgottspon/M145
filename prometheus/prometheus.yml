@@ -16,3 +16,11 @@ scrape_configs:
       - targets: ["host.docker.internal:9100"]
         labels:
           instance: vmls4
+
+  # Windows-VM vmwp1 (windows_exporter als Dienst, Port 9182).
+  # Löst der Name nicht auf, hier die IP von vmwp1 eintragen.
+  - job_name: vmwp1
+    static_configs:
+      - targets: ["vmwp1:9182"]
+        labels:
+          instance: vmwp1
