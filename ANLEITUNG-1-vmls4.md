@@ -1,7 +1,6 @@
 # Anleitung 1 – vmls4: Docker und Monitoring-Stack
 
-Ziel: Auf vmls4 laufen Prometheus, Grafana, Alertmanager, snmp-exporter und
-node-exporter. Die Werte von vmls4 selbst kommen in Grafana an.
+Ziel: Auf vmls4 laufen Prometheus, Grafana, Alertmanager und node-exporter. Die Werte von vmls4 selbst kommen in Grafana an.
 
 ## Voraussetzungen
 
@@ -58,8 +57,8 @@ docker compose up -d
 docker compose ps
 ```
 
-Erwartet: fünf Container **Up**: prometheus, grafana, alertmanager,
-snmp-exporter, node-exporter.
+Erwartet: vier Container **Up**: prometheus, grafana, alertmanager,
+node-exporter.
 
 ## 4. Prüfen
 
@@ -71,7 +70,7 @@ Im Browser:
 
 | Adresse | Erwartet |
 |---|---|
-| `http://<IP-vmls4>:9090` → Status → Target health | `prometheus` und `vmls4` **UP**; vmwp1/vmwp2/drucker/nas noch DOWN, bis die Anleitungen 2–4 gemacht sind |
+| `http://<IP-vmls4>:9090` → Status → Target health | `prometheus` und `vmls4` **UP**; vmwp1/vmwp2 noch DOWN, bis Anleitung 2 gemacht ist |
 | `http://<IP-vmls4>:9090/alerts` | Regeln geladen; „NichtErreichbar“ feuert für die noch fehlenden Geräte |
 | `http://<IP-vmls4>:9093` | Alertmanager mit denselben Alarmen |
 | `http://<IP-vmls4>:3000` | Grafana, Benutzer `admin`, Passwort aus `.env`; Dashboards → Ordner **M145** |

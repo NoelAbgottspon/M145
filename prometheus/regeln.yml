@@ -3,8 +3,8 @@
 # Laden:    docker compose restart prometheus
 # Ansehen:  http://<IP-vmls4>:9090/alerts  (Inactive → Pending → Firing)
 #
-# 1. Aufzeichnungsregeln (record): rechnen CPU, RAM und Disk für Linux, Windows
-#    und NAS in dieselbe Grösse um (Prozent belegt). Alarme und das Dashboard
+# 1. Aufzeichnungsregeln (record): rechnen CPU, RAM und Disk für Linux und
+#    Windows in dieselbe Grösse um (Prozent belegt). Alarme und das Dashboard
 #    "Übersicht" brauchen dann nur noch einen Namen pro Wert.
 # 2. Alarmregeln (alert): Schwellenwerte. Warning = jemand sollte bald
 #    hinschauen, Critical = jetzt handeln. "for" = so lange muss der Wert
@@ -16,28 +16,24 @@
 # | CPU           | > 80 %   | > 90 %        | 5 min |
 # | RAM           | > 80 %   | > 90 %        | 5 min |
 # | Disk          | > 80 %   | > 90 %        | 2 min |
-# | Toner         | < 20 %   | < 10 %        | 5 min |
-# | Papier        | < 25 %   | Fach leer (0) | 5 min |
 
 groups:
   - name: umrechnung
     rules:
-      # Je Wert eine Regel, die drei Quellen mit "or" verbunden:
-      # node-exporter (vmls4), windows_exporter (vmwp1/2), SNMP (nas).
+      # Je Wert eine Regel, beide Quellen mit "or" verbunden:
+      # node-exporter (vmls4), windows_exporter (vmwp1/vmwp2).
 
       # CPU belegt in %
       - record: instanz:cpu_belegt:prozent
         expr: |
           100 * (1 - avg by (job, instance) (rate(node_cpu_seconds_total{mode="idle"}[2m])))
           or 100 * (1 - avg by (job, instance) (rate(windows_cpu_time_seconds_total{mode="idle"}[2m])))
-          or avg by (job, instance) (hrProcessorLoad{job="nas"})
 
       # RAM belegt in % (Cache zählt als frei)
       - record: instanz:ram_belegt:prozent
         expr: |
           100 * (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
           or 100 * (1 - windows_memory_physical_free_bytes / windows_memory_physical_total_bytes)
-          or 100 * (memTotalReal{job="nas"} - memAvailReal{job="nas"} - memBuffer{job="nas"} - memCached{job="nas"}) / memTotalReal{job="nas"}
 
       # Disk belegt in %, je Laufwerk (Label "laufwerk")
       - record: instanz:disk_belegt:prozent
@@ -51,18 +47,7 @@ groups:
                  100 * (1 - windows_logical_disk_free_bytes{volume!~"HarddiskVolume.*"}
                           / windows_logical_disk_size_bytes{volume!~"HarddiskVolume.*"}),
                  "laufwerk", "$1", "volume", "(.*)")
-            or label_replace(
-                 100 * hrStorageUsed{job="nas", hrStorageDescr!~"(?i).*(memory|swap|buffer|cache).*|/dev.*|/run.*|/sys.*|/proc.*|/tmp.*|/etc.*"}
-                     / (hrStorageSize{job="nas"} > 0),
-                 "laufwerk", "$1", "hrStorageDescr", "(.*)")
           )
-
-      # Drucker: Stand in % der vollen Menge. Geräte, die nur -3 ("noch etwas da")
-      # oder -2 ("unbekannt") melden, fallen hier weg und lösen keinen Alarm aus.
-      - record: drucker:toner:prozent
-        expr: 100 * (prtMarkerSuppliesLevel{job="drucker"} >= 0) / (prtMarkerSuppliesMaxCapacity{job="drucker"} > 0)
-      - record: drucker:papier:prozent
-        expr: 100 * (prtInputCurrentLevel{job="drucker"} >= 0) / (prtInputMaxCapacity{job="drucker"} > 0)
 
   - name: erreichbarkeit
     rules:
@@ -134,44 +119,3 @@ groups:
         annotations:
           summary: "Disk {{ $labels.laufwerk }} auf {{ $labels.instance }} über 90 %"
           description: "Belegt {{ $value | printf \"%.0f\" }} %."
-
-  - name: drucker
-    rules:
-      - alert: TonerWarning
-        expr: drucker:toner:prozent < 20
-        for: 5m
-        labels:
-          severity: warning
-          wert: toner
-        annotations:
-          summary: "{{ $labels.prtMarkerSuppliesDescription }} unter 20 %"
-          description: "Noch {{ $value | printf \"%.0f\" }} %. Ersatz bestellen."
-      - alert: TonerCritical
-        expr: drucker:toner:prozent < 10
-        for: 5m
-        labels:
-          severity: critical
-          wert: toner
-        annotations:
-          summary: "{{ $labels.prtMarkerSuppliesDescription }} unter 10 %"
-          description: "Noch {{ $value | printf \"%.0f\" }} %. Jetzt wechseln."
-
-      # Fächer für Einzelblätter (Bypass, Mehrzweck) sind meist leer: ausgenommen.
-      - alert: PapierWarning
-        expr: drucker:papier:prozent{prtInputName!~"(?i).*(bypass|manual|manuell|mehrzweck).*"} < 25 > 0
-        for: 5m
-        labels:
-          severity: warning
-          wert: papier
-        annotations:
-          summary: "Papier {{ $labels.prtInputName }} unter 25 %"
-          description: "Fach {{ $labels.prtInputName }} zu {{ $value | printf \"%.0f\" }} % gefüllt."
-      - alert: PapierLeer
-        expr: prtInputCurrentLevel{job="drucker", prtInputName!~"(?i).*(bypass|manual|manuell|mehrzweck).*"} == 0
-        for: 5m
-        labels:
-          severity: critical
-          wert: papier
-        annotations:
-          summary: "Papier {{ $labels.prtInputName }} leer"
-          description: "Fach {{ $labels.prtInputName }} ist leer."

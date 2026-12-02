@@ -28,4 +28,4 @@ receivers:
 inhibit_rules:
   - source_matchers: [severity="critical"]
     target_matchers: [severity="warning"]
-    equal: [instance, wert, laufwerk, prtMarkerSuppliesDescription, prtInputName]
+    equal: [instance, wert, laufwerk]

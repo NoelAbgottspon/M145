@@ -1,8 +1,7 @@
 # M145 – Prometheus & Grafana auf vmls4
-# Überwacht: vmls4 (node-exporter), vmwp1/vmwp2 (windows_exporter),
-#            Drucker und NAS (SNMP über snmp-exporter)
+# Überwacht: vmls4 (node-exporter), vmwp1/vmwp2 (windows_exporter)
 # Start:  docker compose up -d
-# Prüfen: docker compose ps   (fünf Container "Up")
+# Prüfen: docker compose ps   (vier Container "Up")
 #   Prometheus:   http://<IP-vmls4>:9090   (Targets, Alarme)
 #   Alertmanager: http://<IP-vmls4>:9093
 #   Grafana:      http://<IP-vmls4>:3000   (Benutzer admin)
@@ -26,7 +25,6 @@ services:
       - prometheus-daten:/prometheus
     depends_on:
       - alertmanager
-      - snmp-exporter
 
   grafana:
     image: grafana/grafana:13.3.2
@@ -54,19 +52,6 @@ services:
       - --path.rootfs=/host
     volumes:
       - /:/host:ro,rslave
-
-  # Übersetzt SNMP (Drucker, NAS) für Prometheus, Port 9116.
-  # Welche OIDs: snmp/snmp.yml
-  snmp-exporter:
-    image: prom/snmp-exporter:v0.31.0
-    container_name: snmp-exporter
-    restart: unless-stopped
-    command:
-      - --config.file=/etc/snmp_exporter/snmp.yml
-    ports:
-      - "9116:9116"
-    volumes:
-      - ./snmp:/etc/snmp_exporter:ro
 
   # Nimmt ausgelöste Alarme von Prometheus an, fasst sie zusammen, verschickt sie.
   alertmanager:

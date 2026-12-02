@@ -1,4 +1,4 @@
-# Anleitung 5 – Schwellenwerte und Alarme (Live-Demo)
+# Anleitung 3 – Schwellenwerte und Alarme (Live-Demo)
 
 Ziel: Zeigen, wie Prometheus auf eine Überschreitung reagiert: Grafana färbt
 orange/rot, der Alarm geht von Pending auf Firing, der Alertmanager meldet ihn.
@@ -29,8 +29,6 @@ der Alertmanager nur Critical (`inhibit_rules` in `alertmanager.yml`).
 | CPU | > 80 % | > 90 % | 5 min | kurze Last ist normal (Updates, Start), Dauerlast nicht |
 | RAM | > 80 % | > 90 % | 5 min | ab 90 % lagert das System aus, alles wird langsam |
 | Disk | > 80 % | > 90 % | 2 min | bei 80 % bleibt Zeit zum Aufräumen, eine volle Disk stoppt Dienste |
-| Toner | < 20 % | < 10 % | 5 min | 20 % = Ersatz bestellen, 10 % = wechseln |
-| Papier | < 25 % | leer | 5 min | leeres Fach = Druckaufträge stehen |
 | erreichbar | – | 1 min keine Antwort | 1 min | ein ausgefallenes Gerät ist immer kritisch |
 
 ## Wo man es sieht
