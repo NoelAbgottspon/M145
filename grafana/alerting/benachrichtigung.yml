@@ -1,0 +1,27 @@
+# Wohin Grafana die Alarme schickt und wie oft (Alerting → Contact points /
+# Notification policies). Beim Start von Grafana geladen.
+#
+# Ohne Mailserver erscheinen die Alarme nur in Grafana (Alerting → Alert rules,
+# Dashboard "Übersicht M145"). Für Mails in docker-compose.yml bei grafana die
+# GF_SMTP_*-Zeilen einkommentieren und unten die Adresse eintragen.
+
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: M145 Mail
+    receivers:
+      - uid: m145-mail
+        type: email
+        settings:
+          addresses: monitoring@m145.ch        # mehrere mit ; trennen
+          singleEmail: true
+        disableResolveMessage: false           # auch melden, wenn vorbei
+
+policies:
+  - orgId: 1
+    receiver: M145 Mail
+    group_by: [alertname, instance]   # gleichzeitige Alarme eines Geräts in einer Meldung
+    group_wait: 30s                   # erst sammeln, dann melden
+    group_interval: 5m
+    repeat_interval: 4h               # Alarm noch aktiv: nach 4 h nochmals melden

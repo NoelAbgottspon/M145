@@ -128,105 +128,36 @@
       "id": 3
     },
     {
-      "type": "table",
+      "type": "alertlist",
       "title": "Aktive Alarme",
-      "description": "Firing = Schwelle länger als \"for\" überschritten, Pending = überschritten, Wartezeit läuft.",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "ALERTS",
-          "legendFormat": "",
-          "refId": "A",
-          "instant": true,
-          "format": "table"
-        }
-      ],
+      "id": 4,
       "gridPos": {
         "h": 7,
         "w": 24,
         "x": 0,
         "y": 6
       },
-      "fieldConfig": {
-        "defaults": {},
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Stufe"
-            },
-            "properties": [
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-background"
-                }
-              },
-              {
-                "id": "mappings",
-                "value": [
-                  {
-                    "type": "value",
-                    "options": {
-                      "critical": {
-                        "color": "red",
-                        "text": "Critical"
-                      },
-                      "warning": {
-                        "color": "orange",
-                        "text": "Warning"
-                      }
-                    }
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      },
+      "description": "Grafana-Alarme aus grafana/alerting/alarme.yml. Pending = Schwelle überschritten, Wartezeit läuft; Firing = Alarm.",
       "options": {
-        "showHeader": true,
-        "sortBy": [
-          {
-            "displayName": "severity",
-            "desc": false
-          }
-        ]
-      },
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "Value": true,
-              "__name__": true,
-              "job": true
-            },
-            "indexByName": {
-              "severity": 0,
-              "alertname": 1,
-              "instance": 2,
-              "alertstate": 3
-            },
-            "renameByName": {
-              "severity": "Stufe",
-              "alertname": "Alarm",
-              "instance": "Gerät",
-              "alertstate": "Zustand",
-              "laufwerk": "Laufwerk"
-            }
-          }
-        }
-      ],
-      "id": 4
+        "viewMode": "list",
+        "groupMode": "default",
+        "groupBy": [],
+        "maxItems": 20,
+        "sortOrder": 1,
+        "dashboardAlerts": false,
+        "alertName": "",
+        "alertInstanceLabelFilter": "",
+        "folder": null,
+        "datasource": "grafana",
+        "stateFilter": {
+          "firing": true,
+          "pending": true,
+          "noData": false,
+          "normal": false,
+          "error": true
+        },
+        "showInstances": true
+      }
     },
     {
       "type": "row",

@@ -1,0 +1,263 @@
+# Grafana-Alarme, beim Start von Grafana geladen (Alerting → Alert rules,
+# Ordner M145). In der Oberfläche nicht änderbar: Änderungen hier, dann
+#   docker compose restart grafana
+#
+# Aufbau jeder Regel: A fragt Prometheus, B nimmt je Serie den letzten Wert,
+# C vergleicht mit der Schwelle. "for" = so lange muss C erfüllt sein, bevor
+# der Alarm feuert (vorher Pending; kurze Spitzen lösen nichts aus).
+#
+# Warning gilt nur im Bereich zwischen den Schwellen (within_range), damit bei
+# 95 % nicht Warning und Critical gleichzeitig melden.
+#
+# | Wert       | Warning     | Critical        | for   |
+# |------------|-------------|-----------------|-------|
+# | erreichbar |      –      | up < 1          | 1 min |
+# | CPU        | 80 – 90 %   | > 90 %          | 5 min |
+# | RAM        | 80 – 90 %   | > 90 %          | 5 min |
+# | Disk       | 80 – 90 %   | > 90 %          | 2 min |
+
+apiVersion: 1
+
+groups:
+  - orgId: 1
+    name: erreichbarkeit
+    folder: M145
+    interval: 30s                      # so oft prüft Grafana die Regeln
+    rules:
+      - uid: m145-erreichbar
+        title: Nicht erreichbar
+        condition: C
+        data:
+          - refId: A                       # Abfrage an Prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'up{job!="prometheus"}'
+              instant: true
+          - refId: B                       # je Gerät/Laufwerk der letzte Wert
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C                       # Schwelle
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: lt, params: [1]}
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical, wert: erreichbar}
+        annotations:
+          summary: '{{ $labels.instance }} antwortet nicht'
+          description: 'Prometheus erreicht {{ $labels.instance }} seit über 1 Minute nicht.'
+
+  - orgId: 1
+    name: server
+    folder: M145
+    interval: 30s
+    rules:
+      - uid: m145-cpu-warning
+        title: CPU Warning
+        condition: C
+        data:
+          - refId: A                       # Abfrage an Prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'instanz:cpu_belegt:prozent'
+              instant: true
+          - refId: B                       # je Gerät/Laufwerk der letzte Wert
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C                       # Schwelle
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: within_range, params: [80, 90]}
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning, wert: cpu}
+        annotations:
+          summary: 'CPU {{ $labels.instance }} über 80 %'
+          description: 'CPU belegt {{ printf "%.0f" $values.B.Value }} % (seit 5 min).'
+      - uid: m145-cpu-critical
+        title: CPU Critical
+        condition: C
+        data:
+          - refId: A                       # Abfrage an Prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'instanz:cpu_belegt:prozent'
+              instant: true
+          - refId: B                       # je Gerät/Laufwerk der letzte Wert
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C                       # Schwelle
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [90]}
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical, wert: cpu}
+        annotations:
+          summary: 'CPU {{ $labels.instance }} über 90 %'
+          description: 'CPU belegt {{ printf "%.0f" $values.B.Value }} % (seit 5 min).'
+      - uid: m145-ram-warning
+        title: RAM Warning
+        condition: C
+        data:
+          - refId: A                       # Abfrage an Prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'instanz:ram_belegt:prozent'
+              instant: true
+          - refId: B                       # je Gerät/Laufwerk der letzte Wert
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C                       # Schwelle
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: within_range, params: [80, 90]}
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning, wert: ram}
+        annotations:
+          summary: 'RAM {{ $labels.instance }} über 80 %'
+          description: 'RAM belegt {{ printf "%.0f" $values.B.Value }} % (seit 5 min).'
+      - uid: m145-ram-critical
+        title: RAM Critical
+        condition: C
+        data:
+          - refId: A                       # Abfrage an Prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'instanz:ram_belegt:prozent'
+              instant: true
+          - refId: B                       # je Gerät/Laufwerk der letzte Wert
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C                       # Schwelle
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [90]}
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical, wert: ram}
+        annotations:
+          summary: 'RAM {{ $labels.instance }} über 90 %'
+          description: 'RAM belegt {{ printf "%.0f" $values.B.Value }} % (seit 5 min).'
+      - uid: m145-disk-warning
+        title: Disk Warning
+        condition: C
+        data:
+          - refId: A                       # Abfrage an Prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'instanz:disk_belegt:prozent'
+              instant: true
+          - refId: B                       # je Gerät/Laufwerk der letzte Wert
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C                       # Schwelle
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: within_range, params: [80, 90]}
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: warning, wert: disk}
+        annotations:
+          summary: 'Disk {{ $labels.laufwerk }} auf {{ $labels.instance }} über 80 %'
+          description: 'Disk belegt {{ printf "%.0f" $values.B.Value }} % (seit 2 min).'
+      - uid: m145-disk-critical
+        title: Disk Critical
+        condition: C
+        data:
+          - refId: A                       # Abfrage an Prometheus
+            relativeTimeRange: {from: 600, to: 0}
+            datasourceUid: prometheus
+            model:
+              refId: A
+              expr: 'instanz:disk_belegt:prozent'
+              instant: true
+          - refId: B                       # je Gerät/Laufwerk der letzte Wert
+            datasourceUid: __expr__
+            model:
+              refId: B
+              type: reduce
+              expression: A
+              reducer: last
+          - refId: C                       # Schwelle
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: {type: gt, params: [90]}
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels: {severity: critical, wert: disk}
+        annotations:
+          summary: 'Disk {{ $labels.laufwerk }} auf {{ $labels.instance }} über 90 %'
+          description: 'Disk belegt {{ printf "%.0f" $values.B.Value }} % (seit 2 min).'

@@ -1,21 +1,10 @@
-# Regeln für Prometheus, alle 15 s geprüft (evaluation_interval).
-# Prüfen:   docker compose exec prometheus promtool check rules /etc/prometheus/regeln.yml
-# Laden:    docker compose restart prometheus
-# Ansehen:  http://<IP-vmls4>:9090/alerts  (Inactive → Pending → Firing)
+# Aufzeichnungsregeln für Prometheus, alle 15 s berechnet.
+# Prüfen: docker compose exec prometheus promtool check rules /etc/prometheus/regeln.yml
+# Laden:  docker compose restart prometheus
 #
-# 1. Aufzeichnungsregeln (record): rechnen CPU, RAM und Disk für Linux und
-#    Windows in dieselbe Grösse um (Prozent belegt). Alarme und das Dashboard
-#    "Übersicht" brauchen dann nur noch einen Namen pro Wert.
-# 2. Alarmregeln (alert): Schwellenwerte. Warning = jemand sollte bald
-#    hinschauen, Critical = jetzt handeln. "for" = so lange muss der Wert
-#    darüber liegen, bevor der Alarm feuert (kurze Spitzen lösen nichts aus).
-#
-# | Wert          | Warning  | Critical      | for   |
-# |---------------|----------|---------------|-------|
-# | erreichbar    |    –     | up == 0       | 1 min |
-# | CPU           | > 80 %   | > 90 %        | 5 min |
-# | RAM           | > 80 %   | > 90 %        | 5 min |
-# | Disk          | > 80 %   | > 90 %        | 2 min |
+# Sie rechnen CPU, RAM und Disk für Linux und Windows in dieselbe Grösse um
+# (Prozent belegt). Die Alarme in Grafana (grafana/alerting/alarme.yml) und das
+# Dashboard "Übersicht" brauchen dann nur einen Namen pro Wert.
 
 groups:
   - name: umrechnung
@@ -48,74 +37,3 @@ groups:
                           / windows_logical_disk_size_bytes{volume!~"HarddiskVolume.*"}),
                  "laufwerk", "$1", "volume", "(.*)")
           )
-
-  - name: erreichbarkeit
-    rules:
-      - alert: NichtErreichbar
-        expr: up == 0
-        for: 1m
-        labels:
-          severity: critical
-          wert: erreichbar
-        annotations:
-          summary: "{{ $labels.instance }} antwortet nicht"
-          description: "Prometheus erreicht {{ $labels.instance }} (Job {{ $labels.job }}) seit über 1 Minute nicht."
-
-  - name: server
-    rules:
-      - alert: CPUWarning
-        expr: instanz:cpu_belegt:prozent > 80
-        for: 5m
-        labels:
-          severity: warning
-          wert: cpu
-        annotations:
-          summary: "CPU {{ $labels.instance }} über 80 %"
-          description: "CPU-Auslastung {{ $value | printf \"%.0f\" }} % seit 5 Minuten."
-      - alert: CPUCritical
-        expr: instanz:cpu_belegt:prozent > 90
-        for: 5m
-        labels:
-          severity: critical
-          wert: cpu
-        annotations:
-          summary: "CPU {{ $labels.instance }} über 90 %"
-          description: "CPU-Auslastung {{ $value | printf \"%.0f\" }} % seit 5 Minuten."
-
-      - alert: RAMWarning
-        expr: instanz:ram_belegt:prozent > 80
-        for: 5m
-        labels:
-          severity: warning
-          wert: ram
-        annotations:
-          summary: "RAM {{ $labels.instance }} über 80 %"
-          description: "RAM belegt {{ $value | printf \"%.0f\" }} % seit 5 Minuten."
-      - alert: RAMCritical
-        expr: instanz:ram_belegt:prozent > 90
-        for: 5m
-        labels:
-          severity: critical
-          wert: ram
-        annotations:
-          summary: "RAM {{ $labels.instance }} über 90 %"
-          description: "RAM belegt {{ $value | printf \"%.0f\" }} % seit 5 Minuten."
-
-      - alert: DiskWarning
-        expr: instanz:disk_belegt:prozent > 80
-        for: 2m
-        labels:
-          severity: warning
-          wert: disk
-        annotations:
-          summary: "Disk {{ $labels.laufwerk }} auf {{ $labels.instance }} über 80 %"
-          description: "Belegt {{ $value | printf \"%.0f\" }} %."
-      - alert: DiskCritical
-        expr: instanz:disk_belegt:prozent > 90
-        for: 2m
-        labels:
-          severity: critical
-          wert: disk
-        annotations:
-          summary: "Disk {{ $labels.laufwerk }} auf {{ $labels.instance }} über 90 %"
-          description: "Belegt {{ $value | printf \"%.0f\" }} %."

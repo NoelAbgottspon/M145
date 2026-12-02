@@ -4,17 +4,12 @@
 
 global:
   scrape_interval: 15s
-  evaluation_interval: 15s      # so oft werden die Regeln in regeln.yml geprüft
+  evaluation_interval: 15s      # so oft werden die Regeln in regeln.yml berechnet
 
-# Schwellenwerte (Warning/Critical) und vorberechnete Werte
+# Vorberechnete Werte (CPU/RAM/Disk in %). Die Alarme selbst sind in Grafana
+# (grafana/alerting/).
 rule_files:
   - regeln.yml
-
-# Ausgelöste Alarme gehen an den Alertmanager (gleiche docker-compose.yml)
-alerting:
-  alertmanagers:
-    - static_configs:
-        - targets: ["alertmanager:9093"]
 
 scrape_configs:
   # Prometheus selbst

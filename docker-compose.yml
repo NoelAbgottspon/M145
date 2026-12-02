@@ -1,10 +1,9 @@
 # M145 – Prometheus & Grafana auf vmls4
 # Überwacht: vmls4 (node-exporter), vmwp1/vmwp2 (windows_exporter)
 # Start:  docker compose up -d
-# Prüfen: docker compose ps   (vier Container "Up")
-#   Prometheus:   http://<IP-vmls4>:9090   (Targets, Alarme)
-#   Alertmanager: http://<IP-vmls4>:9093
-#   Grafana:      http://<IP-vmls4>:3000   (Benutzer admin)
+# Prüfen: docker compose ps   (drei Container "Up")
+#   Prometheus: http://<IP-vmls4>:9090   (Targets)
+#   Grafana:    http://<IP-vmls4>:3000   (Benutzer admin; Alarme unter Alerting)
 
 services:
   prometheus:
@@ -23,8 +22,6 @@ services:
     volumes:
       - ./prometheus:/etc/prometheus:ro    # prometheus.yml, regeln.yml
       - prometheus-daten:/prometheus
-    depends_on:
-      - alertmanager
 
   grafana:
     image: grafana/grafana:13.3.2
@@ -32,11 +29,17 @@ services:
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORT:-admin}
+      # Mail für Alarme (grafana/alerting/benachrichtigung.yml):
+      # GF_SMTP_ENABLED: "true"
+      # GF_SMTP_HOST: smtp.example.ch:587
+      # GF_SMTP_USER: alarm@m145.ch
+      # GF_SMTP_PASSWORD: ${SMTP_PASSWORT}
+      # GF_SMTP_FROM_ADDRESS: alarm@m145.ch
     ports:
       - "3000:3000"
     volumes:
       - grafana-daten:/var/lib/grafana
-      - ./grafana:/etc/grafana/provisioning:ro   # datasources/, dashboards/
+      - ./grafana:/etc/grafana/provisioning:ro   # datasources/, dashboards/, alerting/
     depends_on:
       - prometheus
 
@@ -53,21 +56,6 @@ services:
     volumes:
       - /:/host:ro,rslave
 
-  # Nimmt ausgelöste Alarme von Prometheus an, fasst sie zusammen, verschickt sie.
-  alertmanager:
-    image: prom/alertmanager:v0.35.1
-    container_name: alertmanager
-    restart: unless-stopped
-    command:
-      - --config.file=/etc/alertmanager/alertmanager.yml
-      - --storage.path=/alertmanager
-    ports:
-      - "9093:9093"
-    volumes:
-      - ./alertmanager:/etc/alertmanager:ro
-      - alertmanager-daten:/alertmanager
-
 volumes:
   prometheus-daten: {}
-  alertmanager-daten: {}
   grafana-daten: {}
