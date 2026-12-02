@@ -1,8 +1,11 @@
-# M145 – Prometheus & Grafana auf vmls4, erste Daten: vmls4 selbst
+# M145 – Prometheus & Grafana auf vmls4
+# Überwacht: vmls4 (node-exporter), vmwp1/vmwp2 (windows_exporter),
+#            Drucker und NAS (SNMP über snmp-exporter)
 # Start:  docker compose up -d
-# Prüfen: docker compose ps
-#   Prometheus: http://<IP-vmls4>:9090
-#   Grafana:    http://<IP-vmls4>:3000  (Benutzer admin)
+# Prüfen: docker compose ps   (fünf Container "Up")
+#   Prometheus:   http://<IP-vmls4>:9090   (Targets, Alarme)
+#   Alertmanager: http://<IP-vmls4>:9093
+#   Grafana:      http://<IP-vmls4>:3000   (Benutzer admin)
 
 services:
   prometheus:
@@ -14,9 +17,16 @@ services:
     extra_hosts:
       # node-exporter läuft im Netz des Hosts, Prometheus erreicht ihn über diesen Namen
       - "host.docker.internal:host-gateway"
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=30d   # Werte 30 Tage behalten
     volumes:
-      - ./prometheus:/etc/prometheus:ro
+      - ./prometheus:/etc/prometheus:ro    # prometheus.yml, regeln.yml
       - prometheus-daten:/prometheus
+    depends_on:
+      - alertmanager
+      - snmp-exporter
 
   grafana:
     image: grafana/grafana:13.3.2
@@ -45,6 +55,34 @@ services:
     volumes:
       - /:/host:ro,rslave
 
+  # Übersetzt SNMP (Drucker, NAS) für Prometheus, Port 9116.
+  # Welche OIDs: snmp/snmp.yml
+  snmp-exporter:
+    image: prom/snmp-exporter:v0.31.0
+    container_name: snmp-exporter
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/snmp_exporter/snmp.yml
+    ports:
+      - "9116:9116"
+    volumes:
+      - ./snmp:/etc/snmp_exporter:ro
+
+  # Nimmt ausgelöste Alarme von Prometheus an, fasst sie zusammen, verschickt sie.
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    container_name: alertmanager
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --storage.path=/alertmanager
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./alertmanager:/etc/alertmanager:ro
+      - alertmanager-daten:/alertmanager
+
 volumes:
   prometheus-daten: {}
+  alertmanager-daten: {}
   grafana-daten: {}

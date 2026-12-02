@@ -1,8 +1,20 @@
 # Prometheus holt alle 15 s die Werte von den Targets.
 # Nach einer Änderung: docker compose restart prometheus
+# Prüfen: docker compose exec prometheus promtool check config /etc/prometheus/prometheus.yml
 
 global:
   scrape_interval: 15s
+  evaluation_interval: 15s      # so oft werden die Regeln in regeln.yml geprüft
+
+# Schwellenwerte (Warning/Critical) und vorberechnete Werte
+rule_files:
+  - regeln.yml
+
+# Ausgelöste Alarme gehen an den Alertmanager (gleiche docker-compose.yml)
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
 
 scrape_configs:
   # Prometheus selbst
@@ -17,10 +29,53 @@ scrape_configs:
         labels:
           instance: vmls4
 
-  # Windows-VM vmwp1 (windows_exporter als Dienst, Port 9182).
-  # Löst der Name nicht auf, hier die IP von vmwp1 eintragen.
+  # Windows-PCs (windows_exporter als Dienst, Port 9182).
+  # Löst ein Name nicht auf, die IP eintragen, z. B. "192.168.10.21:9182".
   - job_name: vmwp1
     static_configs:
       - targets: ["vmwp1:9182"]
         labels:
           instance: vmwp1
+
+  - job_name: vmwp2
+    static_configs:
+      - targets: ["vmwp2:9182"]
+        labels:
+          instance: vmwp2
+
+  # Drucker und NAS über SNMP: Prometheus fragt nicht das Gerät, sondern den
+  # snmp-exporter und gibt ihm die Adresse des Geräts als ?target= mit.
+  # "drucker" bzw. "nas" durch die IP des Geräts ersetzen (ohne Port).
+  - job_name: drucker
+    scrape_interval: 1m           # Toner und Papier ändern sich langsam
+    scrape_timeout: 30s
+    metrics_path: /snmp
+    params:
+      module: [drucker]
+      auth: [schule]
+    static_configs:
+      - targets: ["drucker"]
+        labels:
+          instance: drucker
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - target_label: __address__
+        replacement: snmp-exporter:9116
+
+  - job_name: nas
+    scrape_interval: 30s
+    scrape_timeout: 20s
+    metrics_path: /snmp
+    params:
+      module: [nas]
+      auth: [schule]
+    static_configs:
+      - targets: ["nas"]
+        labels:
+          instance: nas
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - target_label: __address__
+        replacement: snmp-exporter:9116

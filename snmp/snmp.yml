@@ -1,0 +1,181 @@
+# snmp_exporter: welche OIDs er bei Drucker und NAS abfragt.
+# Prometheus ruft ihn mit ?target=<IP>&module=drucker|nas&auth=schule auf.
+# Nach einer Änderung: docker compose restart snmp-exporter
+#
+# Von Hand geschrieben statt mit dem generator, damit nachvollziehbar bleibt,
+# welche Werte woher kommen. Alle OIDs sind Standard-MIBs (jeder Hersteller):
+#   Drucker: Printer-MIB (RFC 3805) 1.3.6.1.2.1.43
+#   NAS:     HOST-RESOURCES-MIB 1.3.6.1.2.1.25, UCD-SNMP-MIB 1.3.6.1.4.1.2021, IF-MIB
+
+auths:
+  # Community wie am Gerät eingestellt (oft "public"). SNMP v2c.
+  schule:
+    community: public
+    version: 2
+
+modules:
+  drucker:
+    get:
+      - 1.3.6.1.2.1.1.1.0          # sysDescr (Modell)
+      - 1.3.6.1.2.1.1.3.0          # sysUpTime
+    walk:
+      - 1.3.6.1.2.1.25.3.5.1.1     # hrPrinterStatus
+      - 1.3.6.1.2.1.43.11.1.1.6    # prtMarkerSuppliesDescription
+      - 1.3.6.1.2.1.43.11.1.1.8    # prtMarkerSuppliesMaxCapacity
+      - 1.3.6.1.2.1.43.11.1.1.9    # prtMarkerSuppliesLevel
+      - 1.3.6.1.2.1.43.8.2.1.9     # prtInputMaxCapacity
+      - 1.3.6.1.2.1.43.8.2.1.10    # prtInputCurrentLevel
+      - 1.3.6.1.2.1.43.8.2.1.13    # prtInputName
+    metrics:
+      - name: sysDescr
+        oid: 1.3.6.1.2.1.1.1
+        type: DisplayString
+        help: Beschreibung des Geräts (Hersteller, Modell)
+      - name: sysUpTime
+        oid: 1.3.6.1.2.1.1.3
+        type: gauge
+        help: Zeit seit dem Start in Hundertstelsekunden
+      - name: hrPrinterStatus
+        oid: 1.3.6.1.2.1.25.3.5.1.1
+        type: gauge
+        help: 1 other, 2 unknown, 3 idle, 4 printing, 5 warmup
+        indexes:
+          - labelname: hrDeviceIndex
+            type: gauge
+      # Toner, Trommel, Resttonerbehälter … je Verbrauchsmaterial eine Zeile.
+      # Level: -2 = unbekannt, -3 = "noch etwas vorhanden" (ohne Zahl).
+      - name: prtMarkerSuppliesLevel
+        oid: 1.3.6.1.2.1.43.11.1.1.9
+        type: gauge
+        help: Aktueller Stand des Verbrauchsmaterials
+        indexes: &supplies_idx
+          - labelname: hrDeviceIndex
+            type: gauge
+          - labelname: prtMarkerSuppliesIndex
+            type: gauge
+        lookups: &supplies_lookup
+          - labels: [hrDeviceIndex, prtMarkerSuppliesIndex]
+            labelname: prtMarkerSuppliesDescription
+            oid: 1.3.6.1.2.1.43.11.1.1.6
+            type: DisplayString
+      - name: prtMarkerSuppliesMaxCapacity
+        oid: 1.3.6.1.2.1.43.11.1.1.8
+        type: gauge
+        help: Volle Füllmenge des Verbrauchsmaterials
+        indexes: *supplies_idx
+        lookups: *supplies_lookup
+      # Papierfächer. Level: -2 = unbekannt, -3 = "mindestens ein Blatt", 0 = leer.
+      - name: prtInputCurrentLevel
+        oid: 1.3.6.1.2.1.43.8.2.1.10
+        type: gauge
+        help: Blätter im Fach
+        indexes: &input_idx
+          - labelname: hrDeviceIndex
+            type: gauge
+          - labelname: prtInputIndex
+            type: gauge
+        lookups: &input_lookup
+          - labels: [hrDeviceIndex, prtInputIndex]
+            labelname: prtInputName
+            oid: 1.3.6.1.2.1.43.8.2.1.13
+            type: DisplayString
+      - name: prtInputMaxCapacity
+        oid: 1.3.6.1.2.1.43.8.2.1.9
+        type: gauge
+        help: Fassungsvermögen des Fachs in Blättern
+        indexes: *input_idx
+        lookups: *input_lookup
+
+  nas:
+    get:
+      - 1.3.6.1.2.1.1.1.0          # sysDescr
+      - 1.3.6.1.2.1.1.3.0          # sysUpTime
+      - 1.3.6.1.4.1.2021.4.5.0     # memTotalReal (kB)
+      - 1.3.6.1.4.1.2021.4.6.0     # memAvailReal (kB, frei)
+      - 1.3.6.1.4.1.2021.4.14.0    # memBuffer (kB)
+      - 1.3.6.1.4.1.2021.4.15.0    # memCached (kB)
+    walk:
+      - 1.3.6.1.2.1.25.3.3.1.2     # hrProcessorLoad
+      - 1.3.6.1.2.1.25.2.3.1.3     # hrStorageDescr
+      - 1.3.6.1.2.1.25.2.3.1.4     # hrStorageAllocationUnits
+      - 1.3.6.1.2.1.25.2.3.1.5     # hrStorageSize
+      - 1.3.6.1.2.1.25.2.3.1.6     # hrStorageUsed
+      - 1.3.6.1.2.1.31.1.1.1.1     # ifName
+      - 1.3.6.1.2.1.31.1.1.1.6     # ifHCInOctets
+      - 1.3.6.1.2.1.31.1.1.1.10    # ifHCOutOctets
+    metrics:
+      - name: sysDescr
+        oid: 1.3.6.1.2.1.1.1
+        type: DisplayString
+        help: Beschreibung des Geräts
+      - name: sysUpTime
+        oid: 1.3.6.1.2.1.1.3
+        type: gauge
+        help: Zeit seit dem Start in Hundertstelsekunden
+      - name: hrProcessorLoad
+        oid: 1.3.6.1.2.1.25.3.3.1.2
+        type: gauge
+        help: Auslastung je CPU-Kern in Prozent (Mittel der letzten Minute)
+        indexes:
+          - labelname: hrDeviceIndex
+            type: gauge
+      # Volumes, Partitionen und Speicherbereiche; Grösse und Belegung in Blöcken,
+      # Bytes = Wert * hrStorageAllocationUnits
+      - name: hrStorageAllocationUnits
+        oid: 1.3.6.1.2.1.25.2.3.1.4
+        type: gauge
+        help: Blockgrösse in Bytes
+        indexes: &storage_idx
+          - labelname: hrStorageIndex
+            type: gauge
+        lookups: &storage_lookup
+          - labels: [hrStorageIndex]
+            labelname: hrStorageDescr
+            oid: 1.3.6.1.2.1.25.2.3.1.3
+            type: DisplayString
+      - name: hrStorageSize
+        oid: 1.3.6.1.2.1.25.2.3.1.5
+        type: gauge
+        help: Grösse in Blöcken
+        indexes: *storage_idx
+        lookups: *storage_lookup
+      - name: hrStorageUsed
+        oid: 1.3.6.1.2.1.25.2.3.1.6
+        type: gauge
+        help: Belegt in Blöcken
+        indexes: *storage_idx
+        lookups: *storage_lookup
+      - name: memTotalReal
+        oid: 1.3.6.1.4.1.2021.4.5
+        type: gauge
+        help: RAM gesamt in kB
+      - name: memAvailReal
+        oid: 1.3.6.1.4.1.2021.4.6
+        type: gauge
+        help: RAM frei in kB
+      - name: memBuffer
+        oid: 1.3.6.1.4.1.2021.4.14
+        type: gauge
+        help: RAM für Puffer in kB
+      - name: memCached
+        oid: 1.3.6.1.4.1.2021.4.15
+        type: gauge
+        help: RAM als Cache in kB
+      - name: ifHCInOctets
+        oid: 1.3.6.1.2.1.31.1.1.1.6
+        type: counter
+        help: Empfangene Bytes je Schnittstelle
+        indexes: &if_idx
+          - labelname: ifIndex
+            type: gauge
+        lookups: &if_lookup
+          - labels: [ifIndex]
+            labelname: ifName
+            oid: 1.3.6.1.2.1.31.1.1.1.1
+            type: DisplayString
+      - name: ifHCOutOctets
+        oid: 1.3.6.1.2.1.31.1.1.1.10
+        type: counter
+        help: Gesendete Bytes je Schnittstelle
+        indexes: *if_idx
+        lookups: *if_lookup

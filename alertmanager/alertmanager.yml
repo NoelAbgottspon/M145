@@ -1,0 +1,31 @@
+# Alertmanager: nimmt die Alarme von Prometheus an, fasst sie zusammen und
+# verschickt sie. Oberfläche: http://<IP-vmls4>:9093
+# Prüfen:  docker compose exec alertmanager amtool check-config /etc/alertmanager/alertmanager.yml
+# Laden:   docker compose restart alertmanager
+
+route:
+  receiver: anzeige
+  group_by: [alertname, instance]
+  group_wait: 30s          # erst sammeln, dann eine Meldung für alles Gleichzeitige
+  group_interval: 5m
+  repeat_interval: 4h      # Alarm noch aktiv: nach 4 h nochmals melden
+
+# Ohne Empfänger: Alarme erscheinen nur in der Oberfläche (für die Live-Demo genug).
+# Für Mails den Block "mail" unten einkommentieren und oben receiver: mail setzen.
+receivers:
+  - name: anzeige
+#  - name: mail
+#    email_configs:
+#      - to: monitoring@m145.ch
+#        from: alertmanager@m145.ch
+#        smarthost: smtp.example.ch:587
+#        auth_username: alertmanager@m145.ch
+#        auth_password: <Passwort>
+#        send_resolved: true          # auch melden, wenn der Alarm vorbei ist
+
+# Ist Critical aktiv, wird das Warning desselben Werts (Label "wert") unterdrückt
+# (sonst kämen bei 95 % CPU zwei Meldungen).
+inhibit_rules:
+  - source_matchers: [severity="critical"]
+    target_matchers: [severity="warning"]
+    equal: [instance, wert, laufwerk, prtMarkerSuppliesDescription, prtInputName]
