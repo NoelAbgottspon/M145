@@ -22,12 +22,12 @@ scrape_configs:
   # Löst ein Name nicht auf, die IP eintragen, z. B. "192.168.10.21:9182".
   - job_name: vmwp1
     static_configs:
-      - targets: ["vmwp1:9182"]
+      - targets: ["192.168.210.10:9182"]
         labels:
           instance: vmwp1
 
   - job_name: vmwp2
     static_configs:
-      - targets: ["vmwp2:9182"]
+      - targets: ["192.168.210.11:9182"]
         labels:
           instance: vmwp2
