@@ -1,7 +1,8 @@
 # M145 – Prometheus & Grafana auf vmls4
-# Überwacht: vmls4 (node-exporter), vmwp1/vmwp2 (windows_exporter)
+# Überwacht: vmls4 (node-exporter), vmwp1/vmwp2 (windows_exporter),
+#            Drucker und NAS (snmp-exporter)
 # Start:  docker compose up -d
-# Prüfen: docker compose ps   (drei Container "Up")
+# Prüfen: docker compose ps   (vier Container "Up")
 #   Prometheus: http://<IP-vmls4>:9090   (Targets)
 #   Grafana:    http://<IP-vmls4>:3000   (Benutzer admin)
 
@@ -49,6 +50,16 @@ services:
       - --path.rootfs=/host
     volumes:
       - /:/host:ro,rslave
+
+  # Fragt Drucker und NAS per SNMP ab (Port 9116).
+  # Bringt eine fertige snmp.yml mit (Module u. a. printer_mib, synology, if_mib
+  # und Auth "public_v2" = Community public, SNMP v2c).
+  snmp-exporter:
+    image: prom/snmp-exporter:v0.30.1
+    container_name: snmp-exporter
+    restart: unless-stopped
+    ports:
+      - "9116:9116"
 
 volumes:
   prometheus-daten: {}
