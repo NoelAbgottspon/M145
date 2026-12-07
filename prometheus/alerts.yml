@@ -1,0 +1,113 @@
+# M145 – Alarmregeln (Sensoren mit Schwellenwerten)
+# Prometheus wertet diese Regeln alle 15 s aus.
+#   Pending = Schwelle überschritten, wartet noch die "for"-Zeit ab
+#   Firing  = Alarm ausgelöst
+# Anzeigen: Prometheus → Alerts  bzw.  Grafana → Alerting → Alert rules
+# Nach einer Änderung: docker compose restart prometheus
+# Prüfen: docker compose exec prometheus promtool check rules /etc/prometheus/alerts.yml
+
+groups:
+  # ------------------------------------------------------------------
+  # Hauptsensor (roter Faden im Tutorial): Disk-Belegung vmls4 "/"
+  # ------------------------------------------------------------------
+  - name: sensor-disk-vmls4
+    rules:
+      - alert: DiskVmls4Warning
+        expr: |
+          100 * (1 - node_filesystem_avail_bytes{job="vmls4", mountpoint="/"}
+                   / node_filesystem_size_bytes{job="vmls4", mountpoint="/"}) > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "vmls4: Disk / über 80 %"
+          description: "Disk / auf vmls4 ist zu {{ $value | printf \"%.1f\" }} % belegt (Warning ab 80 %)."
+
+      - alert: DiskVmls4Critical
+        expr: |
+          100 * (1 - node_filesystem_avail_bytes{job="vmls4", mountpoint="/"}
+                   / node_filesystem_size_bytes{job="vmls4", mountpoint="/"}) > 90
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "vmls4: Disk / über 90 %"
+          description: "Disk / auf vmls4 ist zu {{ $value | printf \"%.1f\" }} % belegt (Critical ab 90 %). Sofort Platz schaffen!"
+
+  # ------------------------------------------------------------------
+  # Weitere Sensoren (gleiche Schwellen: Warning 80 %, Critical 90 %)
+  # ------------------------------------------------------------------
+  - name: sensoren-allgemein
+    rules:
+      # System nicht erreichbar (Exporter antwortet nicht)
+      - alert: SystemDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} ist nicht erreichbar"
+          description: "Prometheus erreicht {{ $labels.instance }} (Job {{ $labels.job }}) seit über 1 Minute nicht."
+
+      # Disk C: der Windows-PCs
+      - alert: DiskWindowsWarning
+        expr: |
+          100 * (1 - windows_logical_disk_free_bytes{volume="C:"}
+                   / windows_logical_disk_size_bytes{volume="C:"}) > 80
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }}: Disk C: über 80 %"
+          description: "Disk C: ist zu {{ $value | printf \"%.1f\" }} % belegt."
+
+      - alert: DiskWindowsCritical
+        expr: |
+          100 * (1 - windows_logical_disk_free_bytes{volume="C:"}
+                   / windows_logical_disk_size_bytes{volume="C:"}) > 90
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }}: Disk C: über 90 %"
+          description: "Disk C: ist zu {{ $value | printf \"%.1f\" }} % belegt."
+
+      # CPU vmls4 (über 5 Minuten gemittelt, damit kurze Spitzen nicht auslösen)
+      - alert: CpuVmls4Warning
+        expr: 100 * (1 - avg(rate(node_cpu_seconds_total{job="vmls4", mode="idle"}[5m]))) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "vmls4: CPU über 80 %"
+          description: "CPU-Auslastung auf vmls4 liegt bei {{ $value | printf \"%.1f\" }} %."
+
+  # ------------------------------------------------------------------
+  # Drucker (SNMP, Printer-MIB) – Toner und Papier
+  # Werte < 0 bedeuten "unbekannt" (-2) oder "etwas vorhanden" (-3) und werden ignoriert.
+  # ------------------------------------------------------------------
+  - name: sensoren-drucker
+    rules:
+      - alert: TonerWarning
+        expr: |
+          100 * prtMarkerSuppliesLevel{job="drucker"}
+              / (prtMarkerSuppliesMaxCapacity{job="drucker"} > 0) < 20
+          and prtMarkerSuppliesLevel{job="drucker"} >= 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Drucker: Toner unter 20 %"
+          description: "Verbrauchsmaterial {{ $labels.prtMarkerSuppliesIndex }} ist bei {{ $value | printf \"%.0f\" }} %."
+
+      - alert: TonerCritical
+        expr: |
+          100 * prtMarkerSuppliesLevel{job="drucker"}
+              / (prtMarkerSuppliesMaxCapacity{job="drucker"} > 0) < 10
+          and prtMarkerSuppliesLevel{job="drucker"} >= 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Drucker: Toner unter 10 %"
+          description: "Verbrauchsmaterial {{ $labels.prtMarkerSuppliesIndex }} ist bei {{ $value | printf \"%.0f\" }} %. Toner bestellen!"
