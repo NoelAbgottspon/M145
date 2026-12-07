@@ -64,8 +64,6 @@ scrape_configs:
     scrape_timeout: 30s
     metrics_path: /snmp
     params:
-      # Synology-NAS. Bei einem anderen Hersteller das passende Modul
-      # in http://<IP-vmls4>:9116/config suchen und hier eintragen.
       module: [synology, if_mib]
       auth: [public_v2]
     static_configs:

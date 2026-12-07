@@ -1,4 +1,0 @@
-# Passwort für Grafana
-.env
-# Sicherungen (enthalten grafana.db und .env)
-backup/
