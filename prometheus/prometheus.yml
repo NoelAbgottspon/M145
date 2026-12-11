@@ -50,7 +50,7 @@ scrape_configs:
       module: [printer_mib]
       auth: [public_v2]           # Community "public", SNMP v2c
     static_configs:
-      - targets: ["192.168.210.XX"]   # TODO: IP Schuldrucker
+      - targets: ["10.142.162.116"]   # TODO: IP Schuldrucker
         labels:
           instance: drucker
     relabel_configs:
@@ -66,10 +66,10 @@ scrape_configs:
     params:
       # Synology-NAS. Bei einem anderen Hersteller das passende Modul
       # in http://<IP-vmls4>:9116/config suchen und hier eintragen.
-      module: [synology, if_mib]
+      module: [synology, if_mib, ucd_system_stats]
       auth: [public_v2]
     static_configs:
-      - targets: ["192.168.210.YY"]   # TODO: IP Schul-NAS
+      - targets: ["10.142.162.216"]   # TODO: IP Schul-NAS
         labels:
           instance: nas
     relabel_configs:
